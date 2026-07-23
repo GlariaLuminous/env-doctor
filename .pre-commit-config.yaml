@@ -1,0 +1,23 @@
+repos:
+  - repo: local
+    hooks:
+      - id: validate-skill
+        name: Validate SKILL.md frontmatter
+        entry: make validate
+        language: system
+        files: ^SKILL\.md$
+        pass_filenames: false
+
+      - id: test-patterns
+        name: Run pattern test suite
+        entry: make test
+        language: system
+        files: ^(SKILL\.md|references/patterns\.md|tests/test-patterns\.bash)$
+        pass_filenames: false
+
+      - id: check-env-not-tracked
+        name: Ensure .env is not tracked (secrets leak)
+        entry: bash -c '! git ls-files --error-unmatch .env 2>/dev/null || (echo "ERROR: .env is tracked — add to .gitignore"; exit 1)'
+        language: system
+        files: ^\.env$
+        pass_filenames: false
