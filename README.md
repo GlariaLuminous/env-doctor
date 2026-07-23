@@ -12,10 +12,12 @@
 </p>
 
 <p align="center">
-  <a href="#"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT License"></a>
-  <a href="#"><img src="https://img.shields.io/badge/OpenCode-Skill-purple?style=flat-square" alt="OpenCode Skill"></a>
-  <a href="#"><img src="https://img.shields.io/badge/Claude%20Code-Skill-blue?style=flat-square" alt="Claude Code Skill"></a>
-  <a href="#"><img src="https://img.shields.io/badge/languages-14%2B-orange?style=flat-square" alt="14+ Languages"></a>
+  <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT License">
+  <img src="https://img.shields.io/badge/OpenCode-Skill-purple?style=flat-square" alt="OpenCode Skill">
+  <img src="https://img.shields.io/badge/Claude%20Code-Skill-blue?style=flat-square" alt="Claude Code Skill">
+  <img src="https://img.shields.io/badge/languages-20%2B-orange?style=flat-square" alt="20+ Languages">
+  <img src="https://img.shields.io/badge/tests-30%2B-passing-green?style=flat-square" alt="30+ Tests">
+  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome">
 </p>
 
 ---
@@ -135,14 +137,35 @@ Audit my environment configuration and generate a proper .env.example
 
 ```
 env-doctor/
-├── SKILL.md                # Skill definition (what the agent loads)
+├── SKILL.md                 # Skill definition (what the agent loads)
 ├── references/
-│   └── patterns.md         # 14+ language env var detection patterns
-├── AGENTS.md               # Project rules for OpenCode
-├── LICENSE                 # MIT
-├── Makefile                # Dev tasks (install, validate)
-└── README.md               # This file
+│   └── patterns.md          # 20+ language env var detection patterns
+├── tests/
+│   └── test-patterns.bash   # 30+ pattern validation tests
+├── .github/workflows/
+│   └── validate.yml         # CI pipeline (frontmatter + file checks)
+├── AGENTS.md                # Project rules for OpenCode
+├── CLAUDE.md                # Root-level agent instructions
+├── CHANGELOG.md             # Version history
+├── CONTRIBUTING.md          # Contribution guide
+├── .editorconfig            # Cross-editor consistency
+├── .gitattributes           # Line ending normalization
+├── LICENSE                  # MIT
+├── Makefile                 # install / validate / test / check
+├── install.sh               # One-command installer
+└── README.md                # This file
 ```
+
+## Development
+
+```bash
+make validate       # Check SKILL.md frontmatter
+make test           # Run pattern test suite (30+ tests)
+make check          # validate + test
+make stats          # Show project statistics
+```
+
+The test suite verifies every language detection pattern against real code snippets. Run it before submitting PRs.
 
 ## Why Env Doctor?
 

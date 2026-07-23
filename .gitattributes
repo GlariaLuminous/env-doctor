@@ -1,0 +1,20 @@
+# Normalize line endings
+* text=auto eol=lf
+
+# Markdown
+*.md text diff=markdown
+
+# Shell scripts
+*.bash text eol=lf
+*.sh text eol=lf
+
+# Batch files (Windows needs CRLF)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# YAML
+*.yml text
+*.yaml text
+
+# JSON
+*.json text
