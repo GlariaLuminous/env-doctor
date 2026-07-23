@@ -1,0 +1,47 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check SKILL.md frontmatter
+        run: |
+          if ! grep -q "^---" SKILL.md; then
+            echo "ERROR: SKILL.md missing frontmatter"
+            exit 1
+          fi
+          if ! grep -q "^name: env-doctor" SKILL.md; then
+            echo "ERROR: SKILL.md missing or wrong 'name' field"
+            exit 1
+          fi
+          if ! grep -q "^description:" SKILL.md; then
+            echo "ERROR: SKILL.md missing 'description' field"
+            exit 1
+          fi
+          echo "SKILL.md frontmatter OK"
+
+      - name: Check required files exist
+        run: |
+          for f in SKILL.md LICENSE README.md references/patterns.md; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing required file: $f"
+              exit 1
+            fi
+          done
+          echo "All required files present"
+
+      - name: Check no secrets in .env files
+        run: |
+          if git ls-files | grep -q '^\.env$'; then
+            echo "ERROR: .env file is tracked in git — secrets leak risk"
+            exit 1
+          fi
+          echo "No .env files tracked in git"

@@ -11,6 +11,31 @@ Environment variable drift is the most common cause of "works on my machine" bug
 
 This skill runs a five-phase **audit** — SCAN, HARVEST, CROSS-REFERENCE, REPORT, REMEDIATE — that surfaces every env var problem in the project in one pass.
 
+## Hardcoded Secret Detection
+
+The most dangerous class of env var issue is a secret written directly in source code. During SCAN and CROSS-REFERENCE, look for these hardcoded patterns:
+
+- **API keys / tokens**: strings matching `sk-[a-zA-Z0-9]+`, `ghp_[a-zA-Z0-9]+`, `xox[baprs]-[a-zA-Z0-9]+`, `AKIA[0-9A-Z]{16}`, etc.
+- **Passwords / connection strings**: assignment of a string containing `password=`, `pass=`, `pwd=` near a variable named `URL`, `CONNECTION`, `DSN`
+- **JWT secrets**: strings assigned to variables named `secret` or `jwt` with obvious placeholder values
+- **Hardcoded URLs with credentials**: `http://user:pass@host/` patterns in configuration files
+
+Flag anything that looks like it should be in `.env`, even if you're not 100% sure — surface it as a warning and let the user decide.
+
+## Additional Detection Targets
+
+Beyond direct env var access patterns, also scan for:
+
+- **`.env` file committed to git** — check if `.env` (without `.example`) appears in tracked files. This leaks secrets permanently.
+- **Terraform `TF_VAR_*`** — environment variables prefixed with `TF_VAR_` used in IaC workflows
+- **Ansible vault / `ANSIBLE_VAR_*`** — env vars used in automation pipelines
+- **npm/yarn/pnpm scripts** — `--env VAR_NAME` or `VAR_NAME=value` in `package.json` scripts section
+- **Windows batch `%VAR_NAME%`** — env var access in `.bat` / `.cmd` files
+- **Kubernetes manifests** — `env:` blocks in deployment YAML files referencing `configMapKeyRef` or `secretKeyRef`
+- **`.env.override` / `.env.local.example`** — local-only env files that silently override production config
+
+Check these in SCAN phase alongside the language-specific patterns.
+
 ## Phases
 
 ### Phase 1: SCAN — Discover every env var reference
@@ -131,6 +156,35 @@ ENABLE_BETA_FEATURES=false
 ```
 
 **Completion criterion**: every fix the user approved has been applied, the `.env.example` is complete with comments, and the user has been informed of any hardcoded secrets they need to manually remediate.
+
+## Common Rationalizations
+
+| Rationalization | Reality |
+|---|---|
+| "It's just a dev project, no one will see it" | Secrets in committed `.env` files are crawled by bots within hours of push |
+| "I'll add it to `.env.example` later" | You won't. The next developer will waste 30 minutes debugging. |
+| "This variable is only used in one file, it's fine" | Every hardcoded value is a deployment hazard waiting to surface |
+| "The default value works for production too" | If it's hardcoded, it can't be changed without a deploy |
+| "I checked `.env` and everything is there" | Checked against what? The code doesn't validate against `.env`, it reads from `process.env` |
+| "Our CI sets this variable, we don't need it in `.env.example`" | `.env.example` is for humans onboarding, not for CI machines |
+
+## Red Flags
+
+- `.env` file tracked in git (secrets leak — bots scan for this)
+- `.env` files with real secret values (not placeholders)
+- Same variable defined differently across `.env.development`, `.env.staging`, `.env.production` with no documentation
+- `docker-compose.yml` with `environment:` blocks duplicating `.env` variables (one will drift)
+- `.env.example` has no comments explaining what each variable controls
+- Project with 30+ env variables but no `.env.example` at all
+- Variables named `SECRET`, `PASSWORD`, `TOKEN`, `KEY` used directly in code (should almost always be env vars)
+- CI logs or error messages that might contain env var values (accidental exposure)
+
+## Interaction with Other Skills
+
+- **`security-and-hardening`**: hardcoded secrets found by env-doctor should be escalated as security findings
+- **`code-review-and-quality`**: run env-doctor before code review to catch missing documentation as a pre-check
+- **`setup-devcontainer`**: env-doctor can scan the devcontainer config for expected env vars
+- **`debugging-and-error-recovery`**: when debugging runtime errors, suggest env-doctor to rule out configuration drift
 
 ## Verification
 

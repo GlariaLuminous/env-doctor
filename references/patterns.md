@@ -101,11 +101,52 @@ Reference for Phase 1 (SCAN). Each entry lists the language, access pattern, and
 |---------|---------|-----------------|
 | ProcessInfo.processInfo.environment | `ProcessInfo.processInfo.environment["API_KEY"]` | `ProcessInfo\.processInfo\.environment\["` |
 
+## Windows (Batch / PowerShell)
+
+| Pattern | Example | grep expression |
+|---------|---------|-----------------|
+| %VAR% (cmd) | `%API_KEY%` | `%[A-Z_]\w+%` |
+| $env:VAR (PowerShell) | `$env:API_KEY` | `\$env:\w+` |
+| [Environment]::GetEnvironmentVariable | `[Environment]::GetEnvironmentVariable("API_KEY")` | `GetEnvironmentVariable\(["'][A-Z_]\w*["']` |
+
+## Terraform / OpenTofu
+
+| Pattern | Example | grep expression |
+|---------|---------|-----------------|
+| TF_VAR_ env prefix | `TF_VAR_region` | `TF_VAR_\w+` |
+| var. reference | `var.region` | `var\.\w+` |
+| sensitive variable | `sensitive = true` | — |
+
+## Ansible
+
+| Pattern | Example | grep expression |
+|---------|---------|-----------------|
+| lookup('env',..) | `lookup('env', 'VAR')` | `lookup\(['\"]env['\"],\s*['\"]\w+['\"]` |
+| ansible_env | `ansible_env.VAR` | `ansible_env\.\w+` |
+| env_var lookup | `"{{ lookup('env', 'HOME') }}"` | `lookup\(['\"]env['\"]` |
+
+## Kubernetes
+
+| Pattern | Example | grep expression |
+|---------|---------|-----------------|
+| env from configMapKeyRef | `valueFrom.configMapKeyRef.name` | `configMapKeyRef` |
+| env from secretKeyRef | `valueFrom.secretKeyRef.name` | `secretKeyRef` |
+| env fieldRef | `fieldRef.fieldPath` | `fieldRef` |
+| ConfigMap data | `data:\s*\n\s+VAR:` | `data:\s*$` (multi-line context) |
+
+## npm / package.json scripts
+
+| Pattern | Example | grep expression |
+|---------|---------|-----------------|
+| env in script | `"start": "NODE_ENV=production node app.js"` | `[A-Z_]\w+=` inside `"scripts": {` block |
+
 ## Cross-platform patterns (check all files)
 
 - `.env` file with key=value lines: `^[A-Z_]\w+=`
 - YAML/JSON config files referencing env vars: `\$\{[A-Z_]\w+\}`
 - CI config files (`.github/workflows/*.yml`, `.gitlab-ci.yml`, `Jenkinsfile`): `env:\s*\w+` or `secrets.\w+`
+- `.env` committed to git: check tracked files for a file named exactly `.env` (without `.example` or `.local`)
+- Variable name convention check: uppercase with underscores for runtime env vars, lowercase for build-time / compile-time vars
 
 ## Scoring rules
 
