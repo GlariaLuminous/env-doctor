@@ -30,28 +30,80 @@ Every project has env var drift. A variable gets added to code, documented nowhe
 
 **Env Doctor** finds all of these in one pass.
 
-## Demo
+## Try It Now (30 seconds)
+
+Clone the repo and point your agent at the built-in example project:
+
+```bash
+git clone https://github.com/YOUR_USER/env-doctor.git
+cd env-doctor/example
+```
+Then ask your agent:
 
 ```
-> Check my environment variables
+> Run env doctor on this project
+```
 
-── Env Doctor Summary ──
-🔴 Critical: 2 hardcoded, 3 missing
-🟡 Warning:  5 undocumented, 1 stale
-🔵 Info:     12 healthy, 4 with defaults
+You'll see a complete diagnosis of the example project:
 
-DATABASE_URL
-  Status: ❌ missing
-  Used in:
-    src/config/database.ts:12      process.env.DATABASE_URL
-    src/db/connection.ts:45        env("DATABASE_URL", "postgres://localhost:5432")
-  Suggested: DATABASE_URL=postgres://user:pass@host:5432/db
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Env Doctor
+  Scanning: example/
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-JWT_SECRET
-  Status: 🔒 hardcoded
-  File: src/auth/index.ts:23
-  Value: [REDACTED]
-  Suggested: move to JWT_SECRET
+[SCAN] Searching source files for env var references...
+  JS/TS:  6 references
+  Python: 3 references
+  Go:     3 references
+  Shell:  1 reference
+
+[HARVEST] Reading environment files...
+  Found: .env .env.example docker-compose.yml
+  .env entries: 5
+  .env.example entries: 4
+
+[CROSS-REFERENCE] Classifying variables...
+
+  ✅ PORT          → healthy
+  ❌ DATABASE_URL  → missing (in code, not in .env.example)
+  ⚠️  API_KEY      → undocumented (missing from .env.example)
+  ⚠️  NODE_ENV     → undocumented (missing from .env)
+  ⚠️  REDIS_URL    → undocumented (missing from .env.example)
+  ⚠️  AUTH_TOKEN   → undocumented (missing from .env.example)
+  📝 LOG_LEVEL     → has-default (code provides fallback)
+  🗑️  SECRET_KEY   → stale (in .env.example, unused)
+
+[REPORT] Diagnosis summary
+
+  ── Env Doctor Summary ──
+  🔴 Critical: 2 hardcoded, 1 missing
+  🟡 Warning:  4 undocumented, 1 stale
+  🔵 Info:     1 healthy, 1 with defaults
+
+  🔒 HARDCODED SECRETS
+    src/config.js:9    sk_live_XXXXXXXXXXXXXX
+    src/app.py:7       my-super-secret-password-123
+
+  ❌ MISSING VARIABLES
+    DATABASE_URL
+      src/config.js:4    process.env.DATABASE_URL
+      src/app.py:4       os.environ["DATABASE_URL"]
+      src/server.go:12   os.Getenv("DATABASE_URL")
+      src/deploy.sh:4    $DATABASE_URL
+
+[REMEDIATE] Generating .env.example...
+  Writing .env.example with:
+    # Database
+    DATABASE_URL=postgres://user:pass@host:5432/db
+    REDIS_URL=redis://localhost:6379
+    # Authentication
+    API_KEY=
+    AUTH_TOKEN=
+    # Runtime
+    PORT=3000
+    NODE_ENV=development
+    LOG_LEVEL=info
 ```
 
 ## How It Works
@@ -77,9 +129,9 @@ Env Doctor runs a five-phase **audit**:
 | 🔵 **Healthy** | Properly configured and documented |
 | 🔵 **Has Default** | Code provides fallback — low priority |
 
-## Supported Languages
+## Supported Languages & Platforms
 
-JavaScript/TypeScript, Python, Go, Rust, Java/Kotlin, C#, PHP/Laravel, Ruby, Elixir, Swift, Shell, Docker, Makefile, CI/CD configs.
+JavaScript/TypeScript, Python, Go, Rust, Java/Kotlin, C#, PHP/Laravel, Ruby, Elixir, Swift, Shell, PowerShell, Batch, Docker, Makefile, Terraform, Kubernetes, Ansible, npm scripts, CI/CD configs, and any `.env` / `docker-compose.yml` file.
 
 ## Installation
 

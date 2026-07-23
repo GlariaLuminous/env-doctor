@@ -11,6 +11,8 @@ Environment variable drift is the most common cause of "works on my machine" bug
 
 This skill runs a five-phase **audit** — SCAN, HARVEST, CROSS-REFERENCE, REPORT, REMEDIATE — that surfaces every env var problem in the project in one pass.
 
+To test the skill, the project includes an `example/` directory with intentional env var issues. After installing, navigate to `example/` and ask the agent to run the audit.
+
 ## Hardcoded Secret Detection
 
 The most dangerous class of env var issue is a secret written directly in source code. During SCAN and CROSS-REFERENCE, look for these hardcoded patterns:

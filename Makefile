@@ -1,4 +1,4 @@
-.PHONY: install install-local validate test check all
+.PHONY: install install-local validate test check demo all
 
 # Install to global OpenCode skills directory
 install:
@@ -30,6 +30,11 @@ test:
 # Check everything: validate + test
 check: validate test
 	@echo "All checks passed."
+
+# Run full demo against example project
+demo:
+	@echo "Running Env Doctor demo..."
+	@bash scripts/demo.sh
 
 # Show stats
 stats:
