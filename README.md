@@ -1,18 +1,64 @@
-# Env Doctor 🩺
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="">
+    <img alt="Env Doctor" src="" width="600">
+  </picture>
+</p>
 
-> An OpenCode/Claude Code skill that finds every environment variable problem in your project — missing vars, undocumented config, stale entries, and hardcoded secrets.
+<h1 align="center">Env Doctor 🩺</h1>
+
+<p align="center">
+  <em>One command to diagnose every environment variable problem in your project.</em>
+</p>
+
+<p align="center">
+  <a href="#"><img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT License"></a>
+  <a href="#"><img src="https://img.shields.io/badge/OpenCode-Skill-purple?style=flat-square" alt="OpenCode Skill"></a>
+  <a href="#"><img src="https://img.shields.io/badge/Claude%20Code-Skill-blue?style=flat-square" alt="Claude Code Skill"></a>
+  <a href="#"><img src="https://img.shields.io/badge/languages-14%2B-orange?style=flat-square" alt="14+ Languages"></a>
+</p>
+
+---
 
 ## The Problem
 
 Every project has env var drift. A variable gets added to code, documented nowhere. Another gets renamed in `.env` but not in `.env.example`. A third was hardcoded during debugging and left in. Each is invisible to the type system and silent until runtime.
 
-The result: *"It works on my machine"* → deploy fails → 30 minutes debugging → "oh, we forgot to set `DATABASE_URL`."
+> *"It works on my machine"* → deploy fails → 30 minutes debugging → *"oh, we forgot to set `DATABASE_URL`."*
 
-## What It Does
+**Env Doctor** finds all of these in one pass.
 
-| Phase | What |
-|-------|------|
-| **SCAN** | Greps every file in your project for env var references across 14+ languages |
+## Demo
+
+```
+> Check my environment variables
+
+── Env Doctor Summary ──
+🔴 Critical: 2 hardcoded, 3 missing
+🟡 Warning:  5 undocumented, 1 stale
+🔵 Info:     12 healthy, 4 with defaults
+
+DATABASE_URL
+  Status: ❌ missing
+  Used in:
+    src/config/database.ts:12      process.env.DATABASE_URL
+    src/db/connection.ts:45        env("DATABASE_URL", "postgres://localhost:5432")
+  Suggested: DATABASE_URL=postgres://user:pass@host:5432/db
+
+JWT_SECRET
+  Status: 🔒 hardcoded
+  File: src/auth/index.ts:23
+  Value: [REDACTED]
+  Suggested: move to JWT_SECRET
+```
+
+## How It Works
+
+Env Doctor runs a five-phase **audit**:
+
+| Phase | What it does |
+|-------|-------------|
+| **SCAN** | Greps every file for env var references across 14+ languages |
 | **HARVEST** | Reads `.env`, `.env.example`, `docker-compose.yml`, and more |
 | **CROSS-REFERENCE** | Classifies every variable into exactly one category |
 | **REPORT** | Prints a color-coded diagnosis with file locations and remediation |
@@ -22,28 +68,38 @@ The result: *"It works on my machine"* → deploy fails → 30 minutes debugging
 
 | Status | Meaning |
 |--------|---------|
-| 🔴 Critical | Hardcoded secret in source code — security incident |
-| 🔴 Missing | Referenced in code but absent from all env files — will crash |
-| 🟡 Undocumented | In use but missing from `.env.example` — onboarding trap |
-| 🟡 Stale | Listed in `.env.example` but never referenced — dead weight |
-| 🔵 Healthy | Properly configured and documented |
-| 🔵 Has Default | Code provides fallback — low priority |
+| 🔴 **Hardcoded** | Secret-like string literal in source code — security incident |
+| 🔴 **Missing** | Referenced in code but absent from all env files — will crash |
+| 🟡 **Undocumented** | In use but missing from `.env.example` — onboarding trap |
+| 🟡 **Stale** | Listed in `.env.example` but never referenced — dead weight |
+| 🔵 **Healthy** | Properly configured and documented |
+| 🔵 **Has Default** | Code provides fallback — low priority |
 
-## Supported Languages & Frameworks
+## Supported Languages
 
 JavaScript/TypeScript, Python, Go, Rust, Java/Kotlin, C#, PHP/Laravel, Ruby, Elixir, Swift, Shell, Docker, Makefile, CI/CD configs.
 
-## Quick Start
+## Installation
+
+### OpenCode
 
 ```bash
-# Clone into your skills directory
+# Global install (available in all projects)
 git clone https://github.com/YOUR_USER/env-doctor.git ~/.config/opencode/skills/env-doctor
 
-# Or project-local
+# Project-local install
 git clone https://github.com/YOUR_USER/env-doctor.git .opencode/skills/env-doctor
 ```
 
-Then in any OpenCode session:
+### Claude Code
+
+```bash
+git clone https://github.com/YOUR_USER/env-doctor.git ~/.claude/skills/env-doctor
+```
+
+### Verify Installation
+
+Restart your agent and try:
 
 ```
 > Check my environment variables
@@ -51,28 +107,51 @@ Then in any OpenCode session:
 > Why does my .env.example not match what the code needs?
 ```
 
-## Example Output
+## Usage Examples
+
+### Diagnose a new project
+
+Prompt your agent:
 
 ```
-── Env Doctor Summary ──
-🔴 Critical: 2 hardcoded, 3 missing
-🟡 Warning:  5 undocumented, 1 stale
-🔵 Info:     12 healthy, 4 with defaults
-
-DATABASE_URL
-  Status: ❌ missing
-  Used in:
-    src/config/database.ts:12    — process.env.DATABASE_URL
-    src/db/connection.ts:45      — env("DATABASE_URL", "postgres://localhost:5432")
-  Suggested: DATABASE_URL=postgres://user:pass@host:5432/db
-
-JWT_SECRET
-  Status: 🔒 hardcoded
-  File: src/auth/index.ts:23
-  Value: "super-secret-key-123"  ← should be in env var
-  Suggested: move to JWT_SECRET
+Run env doctor on this project
 ```
 
-## Why This Exists
+It will scan the entire codebase, read all env files, and produce a full report.
 
-Because every project deserves a single command that answers: *"what env vars do I need to set?"*
+### Fix a specific issue
+
+```
+I have a DATABASE_URL error in production. Check my env vars.
+```
+
+### Clean up before onboarding
+
+```
+Audit my environment configuration and generate a proper .env.example
+```
+
+## Project Structure
+
+```
+env-doctor/
+├── SKILL.md                # Skill definition (what the agent loads)
+├── references/
+│   └── patterns.md         # 14+ language env var detection patterns
+├── AGENTS.md               # Project rules for OpenCode
+├── LICENSE                 # MIT
+├── Makefile                # Dev tasks (install, validate)
+└── README.md               # This file
+```
+
+## Why Env Doctor?
+
+Because every project deserves a single command that answers:
+
+> *"What env vars do I need to set — and which ones are already managed?"*
+
+No config files. No dependencies. One SKILL.md file that works in any OpenCode or Claude Code session.
+
+## License
+
+MIT
