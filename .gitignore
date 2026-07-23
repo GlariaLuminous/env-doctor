@@ -1,0 +1,14 @@
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+
+# IDE
+.vscode/
+.idea/
+*.sublime-*
+
+# Env (the skill generates these, don't commit actual values)
+.env
+.env.local
+.env.*.local
