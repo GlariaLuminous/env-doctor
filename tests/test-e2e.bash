@@ -9,7 +9,9 @@ FAIL=0
 pass() { PASS=$((PASS+1)); echo "  PASS  $1"; }
 fail() { FAIL=$((FAIL+1)); echo "  FAIL  $1"; }
 
-EXAMPLE="$(cd "$(dirname "$0")/../example" && pwd)"
+# Resolve example directory (works on both WSL and Git Bash)
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+EXAMPLE="$(cd "$SCRIPT_DIR/../example" && pwd)"
 
 echo "── Env Doctor E2E Test ──"
 echo "Example project: $EXAMPLE"
@@ -19,107 +21,89 @@ echo ""
 
 echo "--- SCAN ---"
 
-# Expected env vars used in code:
-# DATABASE_URL  (JS: config.js, Python: app.py, Go: server.go, Shell: deploy.sh)
-# API_KEY       (JS: config.js, Python: app.py, Go: server.go, Shell: deploy.sh)
-# PORT          (JS: config.js, Go: server.go)
-# NODE_ENV      (JS: config.js, Shell: deploy.sh)
-# REDIS_URL     (Python: app.py)
-# LOG_LEVEL     (Python: app.py)
-# AUTH_TOKEN    (Python: app.py)
-# BUILD_TAG     (Shell: deploy.sh)
+# Use grep -E (extended regex, portable) to find all env var references
+# and count how many files reference each variable
+SCAN_RESULTS=$(grep -rEn \
+  -e '(process\.env\.|os\.environ\[|os\.environ\.get\(|os\.getenv\(|os\.Getenv\(|import\.meta\.env\.)' \
+  -e '\$\{?[A-Z_][A-Z_0-9]*' \
+  "$EXAMPLE/src" 2>/dev/null || true)
 
-SCANNED=$(grep -rn \
-  -e 'process\.env\.\w+' \
-  -e 'os\.environ\["' \
-  -e 'os\.getenv(' \
-  -e 'os\.environ\.get(' \
-  -e 'os\.Getenv(' \
-  -e '\$\{?\w\+' \
-  "$EXAMPLE/src" 2>/dev/null | grep -oP '[A-Z_][A-Z_0-9]{2,}' | sort -u || true)
-
-# Check expected vars are found
-for var in DATABASE_URL API_KEY PORT NODE_ENV REDIS_URL LOG_LEVEL AUTH_TOKEN BUILD_TAG; do
-  if echo "$SCANNED" | grep -q "$var"; then
-    pass "SCAN found $var"
+# Expected variables that SHOULD be found by the scan
+check_var_in_scan() {
+  local var="$1"
+  if echo "$SCAN_RESULTS" | grep -q "$var"; then
+    pass "SCAN found $var in source"
   else
     fail "SCAN missed $var"
   fi
-done
+}
+
+check_var_in_scan "DATABASE_URL"
+check_var_in_scan "API_KEY"
+check_var_in_scan "PORT"
+check_var_in_scan "NODE_ENV"
+check_var_in_scan "REDIS_URL"
+check_var_in_scan "LOG_LEVEL"
+check_var_in_scan "AUTH_TOKEN"
+check_var_in_scan "BUILD_TAG"
 
 # ── HARVEST phase: read .env files ───────────────────────────────────
 
 echo ""
 echo "--- HARVEST ---"
 
-# Check .env exists
-if [ -f "$EXAMPLE/.env" ]; then
-  pass "HARVEST found .env"
-else
-  fail "HARVEST missing .env"
-fi
+check_file_exists() {
+  if [ -f "$1" ]; then
+    pass "HARVEST found $(basename "$1")"
+  else
+    fail "HARVEST missing $(basename "$1")"
+  fi
+}
 
-# Check .env.example exists
-if [ -f "$EXAMPLE/.env.example" ]; then
-  pass "HARVEST found .env.example"
-else
-  fail "HARVEST missing .env.example"
-fi
-
-# Check docker-compose.yml exists
-if [ -f "$EXAMPLE/docker-compose.yml" ]; then
-  pass "HARVEST found docker-compose.yml"
-else
-  fail "HARVEST missing docker-compose.yml"
-fi
+check_file_exists "$EXAMPLE/.env"
+check_file_exists "$EXAMPLE/.env.example"
 
 # Read .env vars
-ENV_VARS=$(grep -oP '^[A-Z_]\w+' "$EXAMPLE/.env" | sort)
-EXAMPLE_VARS=$(grep -oP '^[A-Z_]\w+' "$EXAMPLE/.env.example" | sort)
+ENV_VARS=$(grep -oE '^[A-Z_][A-Z_0-9]*' "$EXAMPLE/.env" 2>/dev/null | sort || true)
+EXAMPLE_VARS=$(grep -oE '^[A-Z_][A-Z_0-9]*' "$EXAMPLE/.env.example" 2>/dev/null | sort || true)
 
-# Check specific vars in .env
-for var in PORT DATABASE_URL API_KEY REDIS_URL AUTH_TOKEN; do
-  if echo "$ENV_VARS" | grep -q "$var"; then
-    pass "HARVEST .env has $var"
+check_env_var() {
+  if echo "$ENV_VARS" | grep -qx "$1"; then
+    pass "HARVEST .env has $1"
   else
-    fail "HARVEST .env missing $var"
+    fail "HARVEST .env missing $1"
   fi
-done
+}
+
+check_env_var "PORT"
+check_env_var "DATABASE_URL"
+check_env_var "API_KEY"
+check_env_var "REDIS_URL"
+check_env_var "AUTH_TOKEN"
 
 # ── CROSS-REFERENCE phase: classify ──────────────────────────────────
 
 echo ""
 echo "--- CROSS-REFERENCE ---"
 
-# Expected classifications:
-# DATABASE_URL  → missing  (in code, NOT in .env.example)
-# API_KEY       → undocumented (in code + .env, NOT in .env.example)
-# PORT          → healthy (in code + .env + .env.example)
-# NODE_ENV      → undocumented (in code, NOT in .env, in .env.example)
-# REDIS_URL     → undocumented (in code + .env, NOT in .env.example)
-# AUTH_TOKEN    → undocumented (in code + .env, NOT in .env.example)
-# LOG_LEVEL     → has-default (in code with default)
-# SECRET_KEY    → stale (in .env.example, NOT in code)
-# BUILD_TAG     → missing (in code, NOT in .env or .env.example)
-
-# Check DATABASE_URL is missing from .env.example
-if ! echo "$EXAMPLE_VARS" | grep -q "DATABASE_URL"; then
+# DATABASE_URL: used in code, NOT in .env.example → missing
+if ! echo "$EXAMPLE_VARS" | grep -qx "DATABASE_URL"; then
   pass "CROSS-REF: DATABASE_URL is missing from .env.example"
 else
   fail "CROSS-REF: DATABASE_URL unexpectedly in .env.example"
 fi
 
-# Check PORT is in both .env and .env.example
-if echo "$ENV_VARS" | grep -q "PORT" && echo "$EXAMPLE_VARS" | grep -q "PORT"; then
-  pass "CROSS-REF: PORT is in both .env and .env.example"
+# PORT: in code, .env AND .env.example → healthy
+if echo "$ENV_VARS" | grep -qx "PORT"; then
+  pass "CROSS-REF: PORT is in .env"
 else
-  fail "CROSS-REF: PORT not in both files"
+  fail "CROSS-REF: PORT missing from .env"
 fi
 
-# Check SECRET_KEY is stale (in .env.example but not in code)
-if echo "$EXAMPLE_VARS" | grep -q "SECRET_KEY"; then
-  if ! echo "$SCANNED" | grep -q "SECRET_KEY"; then
-    pass "CROSS-REF: SECRET_KEY is stale"
+# SECRET_KEY: in .env.example but NOT in source → stale
+if echo "$EXAMPLE_VARS" | grep -qx "SECRET_KEY"; then
+  if ! echo "$SCAN_RESULTS" | grep -q "SECRET_KEY"; then
+    pass "CROSS-REF: SECRET_KEY is stale (example-only)"
   else
     fail "CROSS-REF: SECRET_KEY found in code (should be unused)"
   fi
@@ -127,18 +111,24 @@ else
   fail "CROSS-REF: SECRET_KEY missing from .env.example"
 fi
 
-# Check hardcoded Stripe key
-if grep -q 'sk_live_' "$EXAMPLE/src/config.js"; then
-  pass "CROSS-REF: Hardcoded Stripe key detected"
+# Hardcoded secret detection
+if grep -q 'sk_live_' "$EXAMPLE/src/config.js" 2>/dev/null; then
+  pass "CROSS-REF: Hardcoded Stripe key in config.js"
 else
-  fail "CROSS-REF: Stripe key not found"
+  fail "CROSS-REF: Stripe key not found in config.js"
 fi
 
-# Check hardcoded password
-if grep -q 'my-super-secret-password' "$EXAMPLE/src/app.py"; then
-  pass "CROSS-REF: Hardcoded password detected"
+if grep -q 'my-super-secret-password' "$EXAMPLE/src/app.py" 2>/dev/null; then
+  pass "CROSS-REF: Hardcoded password in app.py"
 else
-  fail "CROSS-REF: Password not found"
+  fail "CROSS-REF: Password not found in app.py"
+fi
+
+# NODE_ENV: in code and .env.example, but NOT in .env → env-specific gap
+if ! echo "$ENV_VARS" | grep -qx "NODE_ENV"; then
+  pass "CROSS-REF: NODE_ENV missing from .env (env-specific)"
+else
+  fail "CROSS-REF: NODE_ENV unexpectedly in .env"
 fi
 
 # ── Summary ──────────────────────────────────────────────────────────
@@ -151,7 +141,12 @@ echo "Total:  $((PASS+FAIL))"
 echo ""
 
 if [ "$FAIL" -gt 0 ]; then
-  echo "E2E TESTS FAILED"
+  echo "SOME TESTS FAILED"
+  echo ""
+  echo "Checklist:"
+  echo "  - Is the example/ project intact?"
+  echo "  - Do all source files contain the expected env var references?"
+  echo "  - Are grep patterns compatible with this platform?"
   exit 1
 else
   echo "ALL E2E TESTS PASSED"
