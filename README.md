@@ -8,7 +8,7 @@
 <h1 align="center">Env Doctor 🩺</h1>
 
 <p align="center">
-  <em>One command to diagnose every environment variable problem in your project.</em>
+  <em>一句命令，查出你项目里所有环境变量的问题。</em>
 </p>
 
 <p align="center">
@@ -22,13 +22,15 @@
 
 ---
 
-## The Problem
+## 痛点
 
-Every project has env var drift. A variable gets added to code, documented nowhere. Another gets renamed in `.env` but not in `.env.example`. A third was hardcoded during debugging and left in. Each is invisible to the type system and silent until runtime.
+每个项目都会遇到环境变量失控的问题。有人在代码里加了个变量，但没写进 `.env.example`。有人把 `.env` 里的变量改名了，但没人更新文档。还有人调试时图省事直接把密钥写死在代码里，然后忘了改回去。
 
-> *"It works on my machine"* → deploy fails → 30 minutes debugging → *"oh, we forgot to set `DATABASE_URL`."*
+类型系统检查不到它们，编译也不会报错。直到部署那一刻才炸：
 
-**Env Doctor** finds all of these in one pass.
+> *"我本地跑得好好的啊"* → 部署失败 → 排查半小时 → *"哦，忘了设 `DATABASE_URL`。"*
+
+**Env Doctor** 一次扫描，把这些全部揪出来。
 
 ## Try It Now (30 seconds)
 
@@ -106,17 +108,17 @@ You'll see a complete diagnosis of the example project:
     LOG_LEVEL=info
 ```
 
-## How It Works
+## 工作原理
 
-Env Doctor runs a five-phase **audit**:
+Env Doctor 执行一套五阶段**体检**流程：
 
-| Phase | What it does |
-|-------|-------------|
-| **SCAN** | Greps every file for env var references across 14+ languages |
-| **HARVEST** | Reads `.env`, `.env.example`, `docker-compose.yml`, and more |
-| **CROSS-REFERENCE** | Classifies every variable into exactly one category |
-| **REPORT** | Prints a color-coded diagnosis with file locations and remediation |
-| **REMEDIATE** | Generates `.env.example`, removes stale entries, adds missing ones |
+| 阶段 | 做了什么 |
+|------|---------|
+| **SCAN** | 扫描所有源码文件，找出所有用到的环境变量（覆盖 20+ 语言） |
+| **HARVEST** | 读取 `.env`、`.env.example`、`docker-compose.yml` 等配置 |
+| **CROSS-REFERENCE** | 交叉比对，每个变量归入唯一分类 |
+| **REPORT** | 按严重程度输出诊断报告，标明文件和行号 |
+| **REMEDIATE** | 生成完整的 `.env.example`，清理过期项，补充遗漏项 |
 
 ## Diagnosis Categories
 
@@ -219,13 +221,13 @@ make stats          # Show project statistics
 
 The test suite verifies every language detection pattern against real code snippets. Run it before submitting PRs.
 
-## Why Env Doctor?
+## 为什么要用 Env Doctor？
 
-Because every project deserves a single command that answers:
+因为每个项目都值得有一个命令，能随时回答：
 
-> *"What env vars do I need to set — and which ones are already managed?"*
+> *"这个项目到底要配哪些环境变量？哪些我已经配好了？"*
 
-No config files. No dependencies. One SKILL.md file that works in any OpenCode or Claude Code session.
+不需要装任何依赖，不需要写配置文件。一个 `SKILL.md` 文件，在任何 OpenCode 或 Claude Code 会话里都能直接用。
 
 ## License
 

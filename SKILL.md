@@ -5,11 +5,11 @@ description: Diagnose and fix environment variable issues in any project. Scans 
 
 # Env Doctor
 
-## Overview
+## 概述
 
-Environment variable drift is the most common cause of "works on my machine" bugs. An env var gets added to code, documented nowhere; another gets renamed in `.env` but not in `.env.example`; a third was hardcoded during debugging and left in. Each is invisible to the type system and silent until runtime.
+环境变量漂移是"我本地跑得好好的"类 bug 的头号元凶。有人在代码里加了个变量但没写进文档，有人在 `.env` 里改了名但忘了同步 `.env.example`，还有人调试时把密钥硬编码了然后忘了改回来。类型系统看不到它们，编译不报错，直到上线那一刻才炸。
 
-This skill runs a five-phase **audit** — SCAN, HARVEST, CROSS-REFERENCE, REPORT, REMEDIATE — that surfaces every env var problem in the project in one pass.
+这个 skill 执行一套五阶段**体检**流程 — SCAN（扫描）→ HARVEST（采集）→ CROSS-REFERENCE（交叉比对）→ REPORT（报告）→ REMEDIATE（修复）— 一次跑完把项目里所有环境变量问题全部暴露出来。
 
 To test the skill, the project includes an `example/` directory with intentional env var issues. After installing, navigate to `example/` and ask the agent to run the audit.
 
