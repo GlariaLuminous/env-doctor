@@ -32,21 +32,21 @@
 
 **Env Doctor** 一次扫描，把这些全部揪出来。
 
-## Try It Now (30 seconds)
+## 30秒体验
 
-Clone the repo and point your agent at the built-in example project:
+把项目克隆下来，让你的 agent 扫描自带的示例项目：
 
 ```bash
-git clone https://github.com/YOUR_USER/env-doctor.git
+git clone https://github.com/GlariaLuminous/env-doctor.git
 cd env-doctor/example
 ```
-Then ask your agent:
+然后对 agent 说：
 
 ```
-> Run env doctor on this project
+> 帮我检查这个项目的环境变量
 ```
 
-You'll see a complete diagnosis of the example project:
+你马上就能看到完整的诊断报告：
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -54,18 +54,18 @@ You'll see a complete diagnosis of the example project:
   Scanning: example/
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-[SCAN] Searching source files for env var references...
+[SCAN] 扫描源码中的环境变量引用...
   JS/TS:  6 references
   Python: 3 references
   Go:     3 references
   Shell:  1 reference
 
-[HARVEST] Reading environment files...
+[HARVEST] 读取环境配置文件...
   Found: .env .env.example docker-compose.yml
   .env entries: 5
   .env.example entries: 4
 
-[CROSS-REFERENCE] Classifying variables...
+[CROSS-REFERENCE] 交叉比对分类...
 
   ✅ PORT          → healthy
   ❌ DATABASE_URL  → missing (in code, not in .env.example)
@@ -76,7 +76,7 @@ You'll see a complete diagnosis of the example project:
   📝 LOG_LEVEL     → has-default (code provides fallback)
   🗑️  SECRET_KEY   → stale (in .env.example, unused)
 
-[REPORT] Diagnosis summary
+[REPORT] 诊断报告
 
   ── Env Doctor Summary ──
   🔴 Critical: 2 hardcoded, 1 missing
@@ -94,8 +94,8 @@ You'll see a complete diagnosis of the example project:
       src/server.go:12   os.Getenv("DATABASE_URL")
       src/deploy.sh:4    $DATABASE_URL
 
-[REMEDIATE] Generating .env.example...
-  Writing .env.example with:
+[REMEDIATE] 生成 .env.example...
+  写入 .env.example：
     # Database
     DATABASE_URL=postgres://user:pass@host:5432/db
     REDIS_URL=redis://localhost:6379
@@ -120,106 +120,108 @@ Env Doctor 执行一套五阶段**体检**流程：
 | **REPORT** | 按严重程度输出诊断报告，标明文件和行号 |
 | **REMEDIATE** | 生成完整的 `.env.example`，清理过期项，补充遗漏项 |
 
-## Diagnosis Categories
+## 诊断分类
 
-| Status | Meaning |
-|--------|---------|
-| 🔴 **Hardcoded** | Secret-like string literal in source code — security incident |
-| 🔴 **Missing** | Referenced in code but absent from all env files — will crash |
-| 🟡 **Undocumented** | In use but missing from `.env.example` — onboarding trap |
-| 🟡 **Stale** | Listed in `.env.example` but never referenced — dead weight |
-| 🔵 **Healthy** | Properly configured and documented |
-| 🔵 **Has Default** | Code provides fallback — low priority |
+| 状态 | 含义 |
+|------|------|
+| 🔴 **硬编码** | 密钥直接写在源码里 — 安全事件 |
+| 🔴 **缺失** | 代码里用了，但所有 env 文件里都没有 — 部署必崩 |
+| 🟡 **未文档化** | 在用，但没写进 `.env.example` — 新人接手必踩坑 |
+| 🟡 **已过期** | `.env.example` 里有，但代码里早就不用了 — 纯属误导 |
+| 🔵 **健康** | 配置正确，文档齐全 |
+| 🔵 **有默认值** | 代码里有 fallback 值，低优先级 |
 
-## Supported Languages & Platforms
+## 支持的语言和平台
 
-JavaScript/TypeScript, Python, Go, Rust, Java/Kotlin, C#, PHP/Laravel, Ruby, Elixir, Swift, Shell, PowerShell, Batch, Docker, Makefile, Terraform, Kubernetes, Ansible, npm scripts, CI/CD configs, and any `.env` / `docker-compose.yml` file.
+JavaScript/TypeScript、Python、Go、Rust、Java/Kotlin、C#、PHP/Laravel、Ruby、Elixir、Swift、Shell、PowerShell、Batch、Docker、Makefile、Terraform、Kubernetes、Ansible、npm scripts、CI/CD 配置文件，以及任何 `.env` / `docker-compose.yml` 文件。
 
-## Installation
+## 安装
 
 ### OpenCode
 
 ```bash
-# Global install (available in all projects)
-git clone https://github.com/YOUR_USER/env-doctor.git ~/.config/opencode/skills/env-doctor
+# 全局安装（所有项目可用）
+git clone https://github.com/GlariaLuminous/env-doctor.git ~/.config/opencode/skills/env-doctor
 
-# Project-local install
-git clone https://github.com/YOUR_USER/env-doctor.git .opencode/skills/env-doctor
+# 项目级安装
+git clone https://github.com/GlariaLuminous/env-doctor.git .opencode/skills/env-doctor
 ```
 
 ### Claude Code
 
 ```bash
-git clone https://github.com/YOUR_USER/env-doctor.git ~/.claude/skills/env-doctor
+git clone https://github.com/GlariaLuminous/env-doctor.git ~/.claude/skills/env-doctor
 ```
 
-### Verify Installation
+### 验证安装
 
-Restart your agent and try:
-
-```
-> Check my environment variables
-> Run env doctor on this project
-> Why does my .env.example not match what the code needs?
-```
-
-## Usage Examples
-
-### Diagnose a new project
-
-Prompt your agent:
+重启你的 agent，然后试试：
 
 ```
-Run env doctor on this project
+> 帮我检查环境变量
+> 给我扫描这个项目的 env 配置
+> 为什么我的 .env.example 和代码对不上？
 ```
 
-It will scan the entire codebase, read all env files, and produce a full report.
+## 使用场景
 
-### Fix a specific issue
+### 新项目诊断
 
-```
-I have a DATABASE_URL error in production. Check my env vars.
-```
-
-### Clean up before onboarding
+对 agent 说：
 
 ```
-Audit my environment configuration and generate a proper .env.example
+帮我检查这个项目的环境变量配置
 ```
 
-## Project Structure
+它会扫描全部源码、读取所有 env 文件，出一份完整报告。
+
+### 排查特定问题
+
+```
+生产环境报 DATABASE_URL 错误，帮我查查环境变量
+```
+
+### 新人入职前清理
+
+```
+审计一下项目的环境配置，生成一份干净的 .env.example
+```
+
+## 项目结构
 
 ```
 env-doctor/
-├── SKILL.md                 # Skill definition (what the agent loads)
+├── SKILL.md                 # 技能定义（agent 加载的核心文件）
 ├── references/
-│   └── patterns.md          # 20+ language env var detection patterns
+│   └── patterns.md          # 20+ 语言的环境变量检测模式
 ├── tests/
-│   └── test-patterns.bash   # 30+ pattern validation tests
+│   └── test-patterns.bash   # 30+ 模式验证测试
+├── example/                 # 示例项目（内置问题供测试）
 ├── .github/workflows/
-│   └── validate.yml         # CI pipeline (frontmatter + file checks)
-├── AGENTS.md                # Project rules for OpenCode
-├── CLAUDE.md                # Root-level agent instructions
-├── CHANGELOG.md             # Version history
-├── CONTRIBUTING.md          # Contribution guide
-├── .editorconfig            # Cross-editor consistency
-├── .gitattributes           # Line ending normalization
+│   └── validate.yml         # CI 流水线
+├── AGENTS.md                # OpenCode 项目规则
+├── CLAUDE.md                # Agent 根目录指令
+├── CHANGELOG.md             # 版本历史
+├── CONTRIBUTING.md          # 贡献指南
+├── .editorconfig            # 跨编辑器一致性
+├── .gitattributes           # 换行符规范
 ├── LICENSE                  # MIT
 ├── Makefile                 # install / validate / test / check
-├── install.sh               # One-command installer
-└── README.md                # This file
+├── install.sh               # 一键安装脚本
+└── README.md                # 本文件
 ```
 
-## Development
+## 开发
 
 ```bash
-make validate       # Check SKILL.md frontmatter
-make test           # Run pattern test suite (30+ tests)
-make check          # validate + test
-make stats          # Show project statistics
+make validate       # 检查 SKILL.md 格式
+make test           # 跑模式测试（30+ 用例）
+make check          # validate + test 一起跑
+make stats          # 查看项目统计
+make demo           # 跑演示（在 example/ 上展示完整流程）
 ```
 
-The test suite verifies every language detection pattern against real code snippets. Run it before submitting PRs.
+测试套件用真实代码片段验证每种语言的检测模式。提交 PR 前记得跑一遍。
 
 ## 为什么要用 Env Doctor？
 
@@ -229,6 +231,6 @@ The test suite verifies every language detection pattern against real code snipp
 
 不需要装任何依赖，不需要写配置文件。一个 `SKILL.md` 文件，在任何 OpenCode 或 Claude Code 会话里都能直接用。
 
-## License
+## 许可证
 
 MIT
