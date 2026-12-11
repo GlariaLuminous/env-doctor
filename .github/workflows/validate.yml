@@ -2,9 +2,9 @@ name: validate
 
 on:
   push:
-    branches: [main]
+    branches: [master]
   pull_request:
-    branches: [main]
+    branches: [master]
 
 jobs:
   validate:
@@ -45,3 +45,9 @@ jobs:
             exit 1
           fi
           echo "No .env files tracked in git"
+
+      - name: Run pattern tests
+        run: bash tests/test-patterns.bash
+
+      - name: Run end-to-end tests
+        run: bash tests/test-e2e.bash
